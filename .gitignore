@@ -1,0 +1,18 @@
+# Python cache and virtualenv
+__pycache__/
+*.pyc
+venv/
+.env
+*.log
+
+# Data (ignore raw datasets, keep processed/metadata)
+data/eeg/raw/
+data/MNIST/raw/
+
+# Node and system files
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Results (optional: keep only plots/metrics, ignore large raw outputs if any)
+# justincase/results/*.npy
