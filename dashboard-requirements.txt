@@ -1,0 +1,8 @@
+# Requirements for dashboard/streamlit environment
+
+streamlit
+plotly
+pandas
+numpy
+matplotlib
+seaborn

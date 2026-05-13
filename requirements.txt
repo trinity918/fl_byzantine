@@ -1,0 +1,16 @@
+# Core requirements for training/server/client
+
+torch
+torchvision
+torchaudio
+numpy
+pandas
+scipy
+scikit-learn
+mne
+pyedflib
+wfdb
+tenseal
+matplotlib
+seaborn
+requests

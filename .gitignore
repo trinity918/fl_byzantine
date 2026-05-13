@@ -1,18 +1,44 @@
-# Python cache and virtualenv
+# Python cache and virtual environments
 __pycache__/
+**pycache**/
 *.pyc
+*.pyo
+*.pyd
 venv/
+dashboard_env/
 .env
-*.log
+.env.*
+*.env
+
+# Jupyter/IPython
+.ipynb_checkpoints/
 
 # Data (ignore raw datasets, keep processed/metadata)
 data/eeg/raw/
 data/MNIST/raw/
+
+# Model checkpoints and weights
+*.pt
+*.pth
+checkpoints/
+checkpoints/*.pt
+checkpoints/*.pth
+
+# Results and metrics
+justincase/results/metrics.json
+justincase/results/*.png
+justincase/results/*.npy
+
+# Streamlit and dashboard
+.streamlit/
+logs/
+*.log
 
 # Node and system files
 node_modules/
 .DS_Store
 Thumbs.db
 
-# Results (optional: keep only plots/metrics, ignore large raw outputs if any)
-# justincase/results/*.npy
+# Miscellaneous
+*.swp
+*.swo

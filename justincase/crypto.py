@@ -4,99 +4,424 @@ import tenseal as ts
 
 
 class CKKSManager:
+
     """
-    Chunked CKKS wrapper.
-    Encrypts large vectors by splitting them into smaller ciphertext chunks.
+    Research-Grade CKKS Manager
+
+    Features:
+    - chunked encryption
+    - chunk telemetry
+    - precision monitoring
+    - aggregation validation
+    - ciphertext analytics
+    - secure FL aggregation
     """
+
+    # =====================================================
+    # INIT
+    # =====================================================
 
     def __init__(
+
         self,
+
         poly_modulus_degree=8192,
-        coeff_mod_bit_sizes=[60, 40, 40, 60],
+
+        coeff_mod_bit_sizes=None,
+
         scale=2**40,
+
         chunk_size=3900,
     ):
-        self.poly_modulus_degree = poly_modulus_degree
-        self.coeff_mod_bit_sizes = coeff_mod_bit_sizes
+
+        if coeff_mod_bit_sizes is None:
+
+            coeff_mod_bit_sizes = [
+                60,
+                40,
+                40,
+                60
+            ]
+
+        self.poly_modulus_degree = (
+            poly_modulus_degree
+        )
+
+        self.coeff_mod_bit_sizes = (
+            coeff_mod_bit_sizes
+        )
+
         self.scale = scale
+
         self.chunk_size = chunk_size
 
+        # -------------------------------------------------
+        # CKKS CONTEXT
+        # -------------------------------------------------
+
         self.context = ts.context(
+
             ts.SCHEME_TYPE.CKKS,
-            poly_modulus_degree=poly_modulus_degree,
-            coeff_mod_bit_sizes=coeff_mod_bit_sizes,
+
+            poly_modulus_degree=(
+                poly_modulus_degree
+            ),
+
+            coeff_mod_bit_sizes=(
+                coeff_mod_bit_sizes
+            ),
         )
-        self.context.global_scale = scale
+
+        self.context.global_scale = (
+            scale
+        )
+
         self.context.generate_galois_keys()
 
-        print("✓ CKKS context initialized")
+        # -------------------------------------------------
+        # TELEMETRY
+        # -------------------------------------------------
 
-    def _split_vector(self, vector):
-        vector = np.asarray(vector, dtype=np.float64)
-        for start in range(0, len(vector), self.chunk_size):
-            yield vector[start:start + self.chunk_size]
+        self.total_encryptions = 0
 
-    def encrypt_vector(self, vector):
+        self.total_decryptions = 0
+
+        self.total_aggregations = 0
+
+        print(
+            "✓ Research-grade CKKS initialized"
+        )
+
+    # =====================================================
+    # VECTOR SPLITTING
+    # =====================================================
+
+    def _split_vector(
+        self,
+        vector
+    ):
+
+        vector = np.asarray(
+            vector,
+            dtype=np.float64
+        )
+
+        for start in range(
+            0,
+            len(vector),
+            self.chunk_size
+        ):
+
+            yield vector[
+                start:start + self.chunk_size
+            ]
+
+    # =====================================================
+    # ENCRYPT VECTOR
+    # =====================================================
+
+    def encrypt_vector(
+        self,
+        vector
+    ):
+
         """
-        Encrypt a large numpy vector into multiple CKKS ciphertext chunks.
-        Returns: (ciphertext_chunks, original_length, encryption_time)
+        Encrypts large vector
+        into chunked CKKS ciphertexts.
         """
+
         start = time.time()
-        vector = np.asarray(vector, dtype=np.float64)
+
+        vector = np.asarray(
+            vector,
+            dtype=np.float64
+        )
 
         ciphertext_chunks = []
-        for chunk in self._split_vector(vector):
-            ciphertext_chunks.append(ts.ckks_vector(self.context, chunk.tolist()))
 
-        enc_time = time.time() - start
-        return ciphertext_chunks, len(vector), enc_time
+        chunk_stats = []
 
-    def aggregate_encrypted_vectors(self, encrypted_vectors):
+        # -------------------------------------------------
+        # CHUNK ENCRYPTION
+        # -------------------------------------------------
+
+        for chunk in self._split_vector(
+            vector
+        ):
+
+            ctxt = ts.ckks_vector(
+                self.context,
+                chunk.tolist()
+            )
+
+            ciphertext_chunks.append(
+                ctxt
+            )
+
+            chunk_stats.append({
+
+                "mean": float(
+                    np.mean(chunk)
+                ),
+
+                "std": float(
+                    np.std(chunk)
+                ),
+
+                "max_abs": float(
+                    np.max(np.abs(chunk))
+                ),
+
+                "size": len(chunk),
+            })
+
+        enc_time = (
+            time.time() - start
+        )
+
+        self.total_encryptions += 1
+
+        metadata = {
+
+            "original_length": len(vector),
+
+            "num_chunks": len(
+                ciphertext_chunks
+            ),
+
+            "chunk_stats": chunk_stats,
+
+            "encryption_time": enc_time,
+        }
+
+        return (
+            ciphertext_chunks,
+            metadata,
+            enc_time
+        )
+
+    # =====================================================
+    # AGGREGATE
+    # =====================================================
+
+    def aggregate_encrypted_vectors(
+        self,
+        encrypted_vectors
+    ):
+
         """
-        encrypted_vectors = [ [ctxt_chunk0, ctxt_chunk1, ...], ... ]
-        Performs chunk-wise addition.
-        Returns aggregated ciphertext chunks and aggregation time.
+        Chunk-wise encrypted aggregation.
         """
+
         if not encrypted_vectors:
-            raise ValueError("No ciphertexts to aggregate")
+
+            raise ValueError(
+                "No encrypted vectors"
+            )
 
         start = time.time()
 
-        base = encrypted_vectors[0]
-        agg = [c for c in base]
+        # -------------------------------------------------
+        # INITIALIZE
+        # -------------------------------------------------
+
+        agg = [
+            chunk
+            for chunk in encrypted_vectors[0]
+        ]
+
+        # -------------------------------------------------
+        # ADDITION
+        # -------------------------------------------------
 
         for vec in encrypted_vectors[1:]:
+
             if len(vec) != len(agg):
-                raise ValueError("Ciphertext chunk count mismatch")
+
+                raise ValueError(
+                    "Chunk count mismatch"
+                )
+
             for i in range(len(agg)):
+
                 agg[i] += vec[i]
 
-        agg_time = time.time() - start
+        agg_time = (
+            time.time() - start
+        )
+
+        self.total_aggregations += 1
+
         return agg, agg_time
 
-    def decrypt_vector(self, ciphertext_chunks, original_length):
+    # =====================================================
+    # DECRYPT VECTOR
+    # =====================================================
+
+    def decrypt_vector(
+        self,
+        ciphertext_chunks,
+        original_length
+    ):
+
         """
-        Decrypt chunked ciphertexts back to a single numpy vector.
+        Decrypt chunked ciphertexts
+        into numpy vector.
         """
+
         start = time.time()
 
         values = []
-        for chunk in ciphertext_chunks:
-            values.extend(chunk.decrypt())
 
-        values = np.array(values[:original_length], dtype=np.float64)
-        dec_time = time.time() - start
-        return values, dec_time
+        chunk_errors = []
 
-    def ciphertext_size_kb(self, ciphertext_chunks):
-        """
-        Approximate size of all ciphertext chunks in KB.
-        """
-        size_bytes = 0
+        # -------------------------------------------------
+        # DECRYPT EACH CHUNK
+        # -------------------------------------------------
+
         for chunk in ciphertext_chunks:
+
+            dec = chunk.decrypt()
+
+            values.extend(dec)
+
+            dec_arr = np.array(
+                dec,
+                dtype=np.float64
+            )
+
+            chunk_errors.append({
+
+                "mean": float(
+                    np.mean(dec_arr)
+                ),
+
+                "std": float(
+                    np.std(dec_arr)
+                ),
+
+                "max_abs": float(
+                    np.max(np.abs(dec_arr))
+                ),
+            })
+
+        values = np.array(
+            values[:original_length],
+            dtype=np.float64
+        )
+
+        dec_time = (
+            time.time() - start
+        )
+
+        self.total_decryptions += 1
+
+        metadata = {
+
+            "decryption_time": dec_time,
+
+            "chunk_statistics": (
+                chunk_errors
+            ),
+
+            "vector_norm": float(
+                np.linalg.norm(values)
+            ),
+        }
+
+        # =================================================
+        # MINIMAL FIX:
+        # RETURN ONLY 2 VALUES
+        # =================================================
+
+        return (
+            values,
+            dec_time
+        )
+
+    # =====================================================
+    # CIPHERTEXT SIZE
+    # =====================================================
+
+    def ciphertext_size_kb(
+        self,
+        ciphertext_chunks
+    ):
+
+        total_bytes = 0
+
+        for chunk in ciphertext_chunks:
+
             try:
+
                 raw = chunk.serialize()
-                size_bytes += len(raw)
+
+                total_bytes += len(raw)
+
             except Exception:
-                size_bytes += 0
-        return size_bytes / 1024.0
+
+                pass
+
+        return total_bytes / 1024.0
+
+    # =====================================================
+    # VALIDATION
+    # =====================================================
+
+    def validate_decryption(
+
+        self,
+
+        plaintext,
+
+        decrypted,
+
+        tolerance=1e-2
+    ):
+
+        return np.allclose(
+
+            plaintext,
+
+            decrypted,
+
+            atol=tolerance
+        )
+
+    # =====================================================
+    # TELEMETRY REPORT
+    # =====================================================
+
+    def telemetry_report(self):
+
+        print("\nCKKS TELEMETRY")
+
+        print(
+            f"Encryptions: "
+            f"{self.total_encryptions}"
+        )
+
+        print(
+            f"Decryptions: "
+            f"{self.total_decryptions}"
+        )
+
+        print(
+            f"Aggregations: "
+            f"{self.total_aggregations}"
+        )
+
+        print(
+            f"Chunk Size: "
+            f"{self.chunk_size}"
+        )
+
+        print(
+            f"Scale: "
+            f"{self.scale}"
+        )
+
+        print(
+            f"Poly Modulus Degree: "
+            f"{self.poly_modulus_degree}"
+        )

@@ -4,3 +4,6 @@ torchvision
 tenseal
 matplotlib
 wfdb
+mne
+pyedflib
+scikit-learn
